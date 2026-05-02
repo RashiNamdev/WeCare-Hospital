@@ -1,0 +1,95 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "Public and private information about a user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "fullName": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName", "email", "createdAt"]
+    },
+    "Appointment": {
+      "title": "Medical Appointment",
+      "description": "Records an appointment booking request.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "phone": { "type": "string" },
+        "department": { "type": "string" },
+        "doctor": { "type": "string" },
+        "date": { "type": "string" },
+        "time": { "type": "string" },
+        "message": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "confirmed", "cancelled"]
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "email", "phone", "department", "doctor", "date", "time", "status", "createdAt"]
+    },
+    "Activity": {
+      "title": "User Activity",
+      "description": "Logs user interactions with the application.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "type": {
+          "type": "string",
+          "enum": ["VIEW_DOCTOR", "BOOK_APPOINTMENT", "CANCEL_APPOINTMENT", "VIEW_PAGE"]
+        },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "metadata": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "type", "title", "createdAt"]
+    },
+    "Notification": {
+      "title": "User Notification",
+      "description": "Messages sent to users about their appointment status.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "type": {
+          "type": "string",
+          "enum": ["success", "info", "warning", "error"]
+        },
+        "read": { "type": "boolean" },
+        "appointmentId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "message", "type", "read", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile records."
+    },
+    "/appointments/{appointmentId}": {
+      "schema": "Appointment",
+      "description": "Main appointments collection."
+    },
+    "/activities/{activityId}": {
+      "schema": "Activity",
+      "description": "Collection of user activities for the timeline feed."
+    },
+    "/notifications/{notificationId}": {
+      "schema": "Notification",
+      "description": "Messages and alerts for users."
+    },
+    "/admins/{adminId}": {
+      "schema": "object",
+      "description": "Authorized administrators."
+    }
+  }
+}

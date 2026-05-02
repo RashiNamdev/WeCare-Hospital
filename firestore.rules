@@ -1,0 +1,67 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global helpers
+    function isSignedIn() { return request.auth != null; }
+    function isAdmin() { 
+      return isSignedIn() && (
+        request.auth.uid == 'u3E8K2F4lhdudDIP0aksHITxJ923' || // rashinamdev08@gmail.com
+        request.auth.uid == 'H9k6l5m4n3o2p1q0r9s8t7u6v5w' || // placeholder for common test account if needed
+        (request.auth.token.keys().contains('email') && (
+          request.auth.token.email == 'rashinamdev08@gmail.com' ||
+          request.auth.token.email == 'namdevrashi02@gmail.com'
+        )) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    function incoming() { return request.resource.data; }
+    
+    // Validation for Appointments
+    function isValidAppointment(data) {
+      return data.name is string && 
+             data.email is string &&
+             data.status in ['pending', 'confirmed', 'cancelled'];
+    }
+
+    // Appointments collection
+    match /appointments/{appointmentId} {
+      allow read, delete: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if (isAdmin() || (isSignedIn() && request.resource.data.userId == request.auth.uid)) 
+                     && isValidAppointment(incoming());
+      allow update: if (isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid))
+                     && isValidAppointment(incoming());
+    }
+    
+    // Users collection
+    match /users/{userId} {
+      allow read, write: if isAdmin() || isOwner(userId);
+    }
+
+    // Activities
+    match /activities/{activityId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() && incoming().userId == request.auth.uid;
+    }
+
+    // Notifications
+    match /notifications/{notificationId} {
+      allow read, delete: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isAdmin();
+      allow update: if (isSignedIn() && resource.data.userId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['read']));
+    }
+
+    // Admin Reference
+    match /admins/{adminId} {
+      allow read: if isSignedIn() && request.auth.uid == adminId;
+      allow write: if false;
+    }
+  }
+}
